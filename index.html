@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Dinheiro — Controle Financeiro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ec4899">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Dinheiro">
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --primary:#ec4899;
+    --primary-dark:#db2777;
+    --indigo:#4f46e5;
+    --danger:#ef4444;
+    --warn:#f59e0b;
+    --dark:#0f172a;
+    --radius:14px;
+    --shadow:0 1px 3px rgba(15,23,42,.08), 0 8px 24px rgba(15,23,42,.06);
+    --font:"Inter","Segoe UI",system-ui,-apple-system,"Roboto","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--font);
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-size:15px;
+    line-height:1.5;
+  }
+  button{font-family:inherit;cursor:pointer;}
+  input,select{font-family:inherit;font-size:15px;}
+  .hidden{display:none!important;}
+
+  /* ===== Login ===== */
+  .login-wrap{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;
+    background:radial-gradient(1200px 600px at 10% -10%, #0f172a 0%, #0b1120 60%, #04160f 100%);
+  }
+  .login-card{
+    width:100%;max-width:400px;background:var(--card);border-radius:20px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);padding:36px 32px;text-align:center;
+  }
+  .brand{
+    display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px;
+  }
+  .brand-logo{
+    width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:800;
+    box-shadow:0 6px 16px rgba(236,72,153,.35);
+  }
+  .brand h1{font-size:22px;font-weight:800;letter-spacing:-.4px;color:var(--ink);}
+  .login-sub{color:var(--muted);font-size:13px;margin-bottom:24px;}
+  .field{text-align:left;margin-bottom:16px;}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px;}
+  .field input{
+    width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;
+    background:#f8fafc;color:var(--ink);transition:.15s;
+  }
+  .field input:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(236,72,153,.15);}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:none;border-radius:10px;padding:12px 18px;font-weight:600;font-size:15px;
+    transition:.15s;color:#fff;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-dark));}
+  .btn-primary:hover{filter:brightness(1.04);}
+  .btn-block{width:100%;}
+  .btn-ghost{background:#eef2ff;color:var(--indigo);}
+  .btn-ghost:hover{background:#e0e7ff;}
+  .btn-danger{background:#fee2e2;color:var(--danger);}
+  .btn-danger:hover{background:#fecaca;}
+  .btn:disabled{opacity:.55;cursor:not-allowed;}
+  .hint{margin-top:18px;font-size:12px;color:var(--muted);background:#f8fafc;border:1px dashed var(--border);border-radius:10px;padding:10px;}
+  .err{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px;text-align:center;}
+
+  /* ===== App shell ===== */
+  .topbar{
+    background:var(--dark);color:#fff;padding:0 20px;height:62px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:sticky;top:0;z-index:20;
+  }
+  .topbar .brand{justify-content:flex-start;margin:0;}
+  .topbar .brand h1{color:#fff;font-size:18px;}
+  .topbar .brand-logo{width:36px;height:36px;font-size:19px;border-radius:10px;}
+  .topbar-right{display:flex;align-items:center;gap:12px;}
+  .topbar .user-chip{display:flex;align-items:center;gap:8px;font-size:13px;color:#e2e8f0;}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;background:var(--indigo);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;
+  }
+  .cdi-pill{background:rgba(236,72,153,.15);color:#f9a8d4;border:1px solid rgba(236,72,153,.35);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .tabs{
+    background:var(--card);border-bottom:1px solid var(--border);padding:0 16px;
+    display:flex;gap:4px;overflow-x:auto;position:sticky;top:62px;z-index:10;
+  }
+  .tab{
+    background:none;border:none;padding:14px 16px;font-weight:600;font-size:14px;color:var(--muted);
+    border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:8px;transition:.15s;
+  }
+  .tab:hover{color:var(--ink);}
+  .tab.active{color:var(--primary-dark);border-bottom-color:var(--primary-dark);}
+  .tab .ico{font-size:16px;}
+  main{max-width:1120px;margin:0 auto;padding:24px 20px 60px;}
+  section[data-panel]{display:none;}
+  section[data-panel].active{display:block;animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  .page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  .page-head h2{font-size:20px;font-weight:800;letter-spacing:-.3px;}
+  .page-head p{color:var(--muted);font-size:13px;}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);}
+  .kpi .kpi-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:8px;}
+  .kpi .kpi-value{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:8px;color:var(--ink);}
+  .kpi .kpi-extra{font-size:12px;color:var(--muted);margin-top:4px;}
+  .kpi.positive .kpi-value{color:var(--primary-dark);}
+  .kpi.negative .kpi-value{color:var(--danger);}
+
+  /* cards/grid */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:760px){.grid-2{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);}
+  .card h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+  /* transaction form */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;}
+  @media(max-width:900px){.form-grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr;}}
+  .form-grid .field{margin:0;}
+  select{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;color:var(--ink);}
+  select:focus{outline:none;border-color:var(--primary);}
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .toolbar input,.toolbar select{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;}
+  .toolbar input:focus,.toolbar select:focus{outline:none;border-color:var(--primary);}
+  .search-grow{flex:1;min-width:160px;}
+
+  /* table */
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{text-align:left;padding:10px 12px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);}
+  td{padding:12px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
+  tr:hover td{background:#f8fafc;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;}
+  .badge.in{background:#d1fae5;color:#065f46;}
+  .badge.out{background:#fee2e2;color:#991b1b;}
+  .badge.invest{background:#e0e7ff;color:#3730a3;}
+  .pos{color:var(--primary-dark);font-weight:700;}
+  .neg{color:var(--danger);font-weight:700;}
+  .icon-btn{background:#f1f5f9;border:none;border-radius:8px;width:32px;height:32px;font-size:15px;color:var(--muted);}
+  .icon-btn:hover{background:#e2e8f0;color:var(--ink);}
+  .empty{text-align:center;color:var(--muted);padding:32px 12px;}
+
+  /* bars */
+  .bar-row{margin-bottom:12px;}
+  .bar-row .bar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+  .bar-row .bar-track{background:#f1f5f9;border-radius:999px;height:9px;overflow:hidden;}
+  .bar-row .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--primary-dark));}
+
+  /* cofrinho */
+  .cofre{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .cofre .pig{font-size:52px;line-height:1;}
+  .cofre-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:6px;}
+  .stat-box{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:14px;}
+  .stat-box .lbl{font-size:12px;color:var(--muted);}
+  .stat-box .val{font-size:20px;font-weight:800;margin-top:4px;}
+  .stat-box .val.green{color:var(--primary-dark);}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 32px;}
+  #toast{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    background:var(--dark);color:#fff;padding:13px 22px;border-radius:12px;
+    font-size:14px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.35);
+    z-index:200;max-width:min(90vw,480px);text-align:center;
+    animation:fade .2s ease;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-logo">R$</div>
+      <h1>Meu Dinheiro</h1>
+    </div>
+    <p class="login-sub">Controle financeiro completo e seguro</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="loginUser">Usuário</label>
+        <input id="loginUser" name="username" placeholder="Digite seu usuário" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Senha</label>
+        <input id="loginPass" name="password" type="password" placeholder="Digite sua senha" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      <div id="loginError" class="err"></div>
+    </form>
+    <div class="hint">
+      Contas de demonstração (use letras maiúsculas):<br>
+      <strong>ADM</strong> / senha <strong>123456</strong> &nbsp;•&nbsp; <strong>PROGRAMADOR</strong> / senha <strong>080888</strong>
+    </div>
+    <button type="button" id="installBtn" class="btn btn-ghost btn-block" style="margin-top:16px;">📲 Baixar / Instalar App</button>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="appScreen" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">R$</div>
+      <h1>Meu Dinheiro</h1>
+    </div>
+    <div class="topbar-right">
+      <span class="cdi-pill" id="topCdi">CDI 13,65% a.a.</span>
+      <span class="user-chip">
+        <span class="avatar" id="topAvatar">A</span>
+        <span id="topUser">usuário</span>
+      </span>
+      <button class="btn btn-danger" id="logoutBtn" style="padding:8px 14px;font-size:13px;">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-panel="overview">📊 Visão Geral</button>
+    <button class="tab" data-panel="transactions">💳 Transações</button>
+    <button class="tab" data-panel="cofrinho">🐷 Cofrinho</button>
+    <button class="tab" data-panel="contasfixas">📅 Contas Fixas</button>
+    <button class="tab" data-panel="historicocontas">🗂️ Histórico de Contas</button>
+    <button class="tab" data-panel="usuarios">👥 Usuários</button>
+  </nav>
+
+  <main>
+    <!-- Visão geral -->
+    <section data-panel="overview" class="active">
+      <div class="page-head">
+        <div>
+          <h2>Visão Geral</h2>
+          <p id="overviewDate"></p>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">💰 Saldo total</div><div class="kpi-value" id="kpiSaldo">R$ 0,00</div><div class="kpi-extra">Receitas − Despesas</div></div>
+        <div class="kpi positive"><div class="kpi-label">📈 Receitas</div><div class="kpi-value" id="kpiReceitas">R$ 0,00</div><div class="kpi-extra">Acumulado geral</div></div>
+        <div class="kpi negative"><div class="kpi-label">📉 Despesas</div><div class="kpi-value" id="kpiDespesas">R$ 0,00</div><div class="kpi-extra">Acumulado geral</div></div>
+        <div class="kpi positive"><div class="kpi-label">🐷 Cofrinho</div><div class="kpi-value" id="kpiCofrinho">R$ 0,00</div><div class="kpi-extra">Valor corrigido pela CDI</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📊 Despesas por categoria</h3>
+          <div id="categoryBars"></div>
+        </div>
+        <div class="card">
+          <h3>🧾 Últimas movimentações</h3>
+          <div id="recentList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transações -->
+    <section data-panel="transactions">
+      <div class="page-head">
+        <div>
+          <h2>Transações</h2>
+          <p>Adicione e gerencie suas receitas e despesas</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3 id="txFormTitle">➕ Nova transação</h3>
+        <form id="txForm" class="form-grid">
+          <input type="hidden" id="txId">
+          <div class="field">
+            <label for="txDesc">Descrição</label>
+            <input id="txDesc" placeholder="Ex.: Mercado" required>
+          </div>
+          <div class="field">
+            <label for="txValor">Valor (R$)</label>
+            <input id="txValor" type="number" step="0.01" min="0.01" placeholder="0,00" required>
+          </div>
+          <div class="field">
+            <label for="txTipo">Tipo</label>
+            <select id="txTipo">
+              <option value="in">Receita</option>
+              <option value="out">Despesa</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="txCategoria">Categoria</label>
+            <select id="txCategoria"></select>
+          </div>
+          <div class="field">
+            <label for="txData">Data</label>
+            <input id="txData" type="date" required>
+          </div>
+          <div class="btn-group" style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary" id="txSubmit">Adicionar</button>
+            <button type="button" class="btn btn-ghost hidden" id="txCancel">Cancelar</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input id="txSearch" class="search-grow" placeholder="Buscar por qualquer texto (descrição, categoria, tipo ou valor)...">
+          <select id="txFilter">
+            <option value="">Todas</option>
+            <option value="in">Receitas</option>
+            <option value="out">Despesas</option>
+          </select>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="txDataIni" style="font-size:13px;font-weight:600;">De</label>
+            <input type="date" id="txDataIni">
+            <label for="txDataFim" style="font-size:13px;font-weight:600;">Até</label>
+            <input type="date" id="txDataFim">
+          </div>
+          <button type="button" id="gerarPdfBtn" class="btn btn-primary" style="padding:10px 14px;font-size:13px;">📄 Gerar PDF</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th class="num">Valor</th><th></th></tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cofrinho -->
+    <section data-panel="cofrinho">
+      <div class="page-head">
+        <div>
+          <h2>Cofrinho</h2>
+          <p>Guarde um valor e veja a correção pela CDI</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="cofre">
+          <div class="pig">🐷</div>
+          <div style="flex:1;">
+            <h3 style="margin:0 0 6px;">Rendimento automático pela CDI</h3>
+            <p style="color:var(--muted);font-size:13px;">Seu dinheiro é corrigido pela taxa CDI (base 252 dias úteis) a cada aporte, do dia do depósito até hoje.</p>
+          </div>
+          <div class="field" style="margin:0;min-width:150px;">
+            <label for="cdiRate">CDI atual (% a.a.)</label>
+            <input id="cdiRate" type="number" step="0.01" min="0" value="13.65">
+          </div>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">💵 Total investido</div><div class="kpi-value" id="cofreInvestido">R$ 0,00</div><div class="kpi-extra">Soma dos aportes</div></div>
+        <div class="kpi positive"><div class="kpi-label">💰 Valor corrigido</div><div class="kpi-value" id="cofreCorrigido">R$ 0,00</div><div class="kpi-extra">Com juros da CDI</div></div>
+        <div class="kpi positive"><div class="kpi-label">📈 Rendimento</div><div class="kpi-value" id="cofreRendimento">R$ 0,00</div><div class="kpi-extra" id="cofreRendPct"></div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3>➕ Adicionar aporte</h3>
+        <form id="cofreForm" class="form-grid">
+          <div class="field">
+            <label for="cofreDesc">Descrição (opcional)</label>
+            <input id="cofreDesc" placeholder="Ex.: Guardei do salário">
+          </div>
+          <div class="field">
+            <label for="cofreValor">Valor (R$)</label>
+            <input id="cofreValor" type="number" step="0.01" min="0.01" placeholder="0,00" required>
+          </div>
+          <div class="field">
+            <label for="cofreData">Data do depósito</label>
+            <input id="cofreData" type="date" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>🧾 Histórico de aportes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Descrição</th><th>Data</th><th class="num">Valor</th><th class="num">Dias úteis</th><th class="num">Corrigido</th><th></th></tr>
+            </thead>
+            <tbody id="cofreBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contas Fixas -->
+    <section data-panel="contasfixas">
+      <div class="page-head">
+        <div>
+          <h2>Contas Fixas</h2>
+          <p>Cadastre suas contas fixas e controle os vencimentos</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3 id="contaFormTitle">➕ Nova conta fixa</h3>
+        <form id="contaForm" class="form-grid">
+          <input type="hidden" id="contaId">
+          <div class="field">
+            <label for="contaData">Data</label>
+            <input id="contaData" type="date" required>
+          </div>
+          <div class="field">
+            <label for="contaDesc">Descrição</label>
+            <input id="contaDesc" placeholder="Ex.: Aluguel" required>
+          </div>
+          <div class="field">
+            <label for="contaValor">R$ Valor</label>
+            <input id="contaValor" type="number" step="0.01" min="0.01" placeholder="0,00" required>
+          </div>
+          <div class="field">
+            <label for="contaTipo">Tipo</label>
+            <select id="contaTipo"></select>
+          </div>
+          <div class="field">
+            <label for="contaVencimento">Vencimento</label>
+            <input id="contaVencimento" type="date" required>
+          </div>
+          <div class="btn-group" style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary" id="contaSubmit">Adicionar</button>
+            <button type="button" class="btn btn-ghost hidden" id="contaCancel">Cancelar</button>
+          </div>
+        </form>
+        <div id="contaFormMsg" class="err"></div>
+      </div>
+      <div class="card">
+        <h3>📅 Contas a pagar</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Descrição</th><th>Tipo</th><th class="num">Valor</th><th>Data</th><th>Vencimento</th><th></th></tr>
+            </thead>
+            <tbody id="contaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Histórico de Contas -->
+    <section data-panel="historicocontas">
+      <div class="page-head">
+        <div>
+          <h2>Histórico de Contas</h2>
+          <p>Contas fixas que já foram pagas</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Descrição</th><th>Tipo</th><th class="num">Valor</th><th>Vencimento</th><th>Data do pagamento</th><th></th></tr>
+            </thead>
+            <tbody id="historicoBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Usuários -->
+    <section data-panel="usuarios">
+      <div class="page-head">
+        <div>
+          <h2>Usuários</h2>
+          <p>Cadastre e gerencie os usuários do sistema</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3>➕ Cadastrar novo usuário</h3>
+        <form id="userForm" class="form-grid">
+          <div class="field">
+            <label for="newUserName">Usuário (maiúsculas)</label>
+            <input id="newUserName" placeholder="EX.: JOAO" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="newUserNome">Nome completo</label>
+            <input id="newUserNome" placeholder="Ex.: João da Silva">
+          </div>
+          <div class="field">
+            <label for="newUserSenha">Senha</label>
+            <input id="newUserSenha" type="password" placeholder="Mínimo 4 caracteres" autocomplete="new-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Cadastrar</button>
+        </form>
+        <div id="userFormMsg" class="err"></div>
+      </div>
+      <div class="card">
+        <h3>👥 Usuários cadastrados</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Usuário</th><th>Nome</th><th></th></tr>
+            </thead>
+            <tbody id="userBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>Meu Dinheiro • Controle financeiro pessoal • CDI de referência: 13,65% a.a. (atualizável)</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================ Estado / dados ============================ */
+  const KEY = "meu_dinheiro_data_v1";
+  const CDI_DEFAULT = 13.65;   // % a.a.
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAvRQnZV8VkQhbovzH1zGRSSNaP4PxrEF4",
+    authDomain: "pietra-74719.firebaseapp.com",
+    projectId: "pietra-74719",
+    storageBucket: "pietra-74719.firebasestorage.app",
+    messagingSenderId: "776457946236",
+    appId: "1:776457946236:web:0144c689d8ac55a320b5f9",
+    measurementId: "G-MY7WXFH95L"
+  };
+  let DB = null;
+  let FB_READY = false;
+  let fbApi = null;
+  const DIAS_UTEIS_ANO = 252;
+
+  const CATEGORIAS = {
+    in: ["Salário", "Freelance", "Venda", "Presente", "Pai", "Outros"],
+    out: ["Investimentos", "Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Contas", "Compras", "Pai", "Outros"]
+  };
+  const TIPOS_CONTA = ["Aluguel", "Água", "Luz", "Gás", "Internet", "Telefone", "Plano/Serviço", "Seguro", "Imposto/Taxa", "Mensalidade", "Outros"];
+
+  const fmtBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function fmt(v){ return fmtBRL.format(Number(v) || 0); }
+  function fmtPdf(v){
+    var n = Number(v) || 0;
+    var neg = n < 0;
+    n = Math.abs(n);
+    var s = n.toFixed(2);
+    var p = s.split(".");
+    var inteiro = p[0];
+    var milhares = "";
+    while (inteiro.length > 3){
+      milhares = "." + inteiro.slice(-3) + milhares;
+      inteiro = inteiro.slice(0, -3);
+    }
+    var r = inteiro + milhares + "," + p[1];
+    return (neg ? "-R$ " : "R$ ") + r;
+  }
+  function simpleHash(s){
+    let h = 0x811c9dc5;
+    for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16);
+  }
+  function todayISO(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return y + '-' + m + '-' + day;
+  }
+  function addMonthsISO(iso, n){
+    if (!iso) return "";
+    const parts = String(iso).split("-");
+    let y = parseInt(parts[0], 10);
+    let m = parseInt(parts[1], 10);
+    const day = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(day)) return "";
+    m += n;
+    y += Math.floor((m - 1) / 12);
+    m = ((m - 1) % 12 + 12) % 12 + 1;
+    const lastDay = new Date(y, m, 0).getDate();
+    const d2 = Math.min(day, lastDay);
+    return y + "-" + String(m).padStart(2,'0') + "-" + String(d2).padStart(2,'0');
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  let data = null;
+  let currentUser = null;
+
+  function defaultData(){
+    return {
+      users: {
+        ADM: { nome: "Administrador", hash: simpleHash("123456"), face: null },
+        PROGRAMADOR: { nome: "Programador", hash: simpleHash("080888"), face: null }
+      },
+      cdiAnual: CDI_DEFAULT,
+      tx: { ADM: [], PROGRAMADOR: [] },
+      cofrinho: { ADM: [], PROGRAMADOR: [] }
+    };
+  }
+  function loadData(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) { data = JSON.parse(raw); }
+      else { data = defaultData(); }
+    } catch(e){ data = defaultData(); }
+    // garante estrutura mínima
+    data.users = data.users || {};
+    data.tx = data.tx || {};
+    data.cofrinho = data.cofrinho || {};
+    data.contasFixas = data.contasFixas || {};
+    data.historicoContas = data.historicoContas || {};
+    // migra logins antigos (minúsculas) para maiúsculas e remove duplicados
+    const mapa = { adm: "ADM", programador: "PROGRAMADOR" };
+    for (const lo in mapa){
+      const up = mapa[lo];
+      if (!data.users[up] && data.users[lo]) data.users[up] = data.users[lo];
+      ["tx","cofrinho","contasFixas","historicoContas"].forEach(k => {
+        data[k] = data[k] || {};
+        if (Array.isArray(data[k][lo])){
+          const seen = {};
+          const merged = [];
+          (data[k][up] || []).concat(data[k][lo]).forEach(item => {
+            if (item && item.id && !seen[item.id]){ seen[item.id] = true; merged.push(item); }
+            else if (item && !item.id){ merged.push(item); }
+          });
+          data[k][up] = merged;
+        }
+      });
+      if (data.users[lo]) delete data.users[lo];
+      if (data.tx[lo]) delete data.tx[lo];
+      if (data.cofrinho[lo]) delete data.cofrinho[lo];
+      if (data.contasFixas[lo]) delete data.contasFixas[lo];
+      if (data.historicoContas[lo]) delete data.historicoContas[lo];
+    }
+    ["ADM","PROGRAMADOR"].forEach(u => {
+      if (!data.users[u]) data.users[u] = u==="ADM" ? {nome:"Administrador",hash:simpleHash("123456"),face:null} : {nome:"Programador",hash:simpleHash("080888"),face:null};
+      if (!data.tx[u]) data.tx[u] = [];
+      if (!data.cofrinho[u]) data.cofrinho[u] = [];
+      if (!data.contasFixas[u]) data.contasFixas[u] = [];
+      if (!data.historicoContas[u]) data.historicoContas[u] = [];
+    });
+    if (typeof data.cdiAnual !== "number") data.cdiAnual = CDI_DEFAULT;
+    saveData();
+  }
+  function saveData(){
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
+    scheduleCloudSync();
+  }
+
+  /* ============================ Helpers DOM ============================ */
+  function $(id){ return document.getElementById(id); }
+  function show(el){ el.classList.remove("hidden"); }
+  function hide(el){ el.classList.add("hidden"); }
+  function forceUppercase(input){
+    if (!input) return;
+    input.addEventListener("input", function(){ this.value = this.value.toUpperCase(); });
+  }
+  function forceUppercaseAll(){
+    document.querySelectorAll('input[type="text"], input:not([type]), textarea').forEach(forceUppercase);
+  }
+  function requestFullscreen(){
+    const el = document.documentElement;
+    const p = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (p){ try { const r = p.call(el); if (r && r.catch) r.catch(function(){}); } catch(e){} }
+  }
+  function exitFullscreen(){
+    if (document.fullscreenElement || document.webkitFullscreenElement){
+      const p = document.exitFullscreen || document.webkitExitFullscreen;
+      if (p){ try { const r = p.call(document); if (r && r.catch) r.catch(function(){}); } catch(e){} }
+    }
+  }
+  function enableEnterNav(form){
+    if (!form) return;
+    const fields = Array.from(form.querySelectorAll("input, textarea, select")).filter(c => c.type !== "hidden");
+    fields.forEach(c => {
+      if (c.tagName === "SELECT") return;
+      c.addEventListener("keydown", function(e){
+        if (e.key === "Enter" && !e.shiftKey){
+          e.preventDefault();
+          const idx = fields.indexOf(c);
+          const next = fields[idx + 1];
+          if (next){ next.focus(); if (next.select) next.select(); }
+          else { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
+        }
+      });
+    });
+  }
+  /* toast */
+  let toastTimer = null;
+  function showToast(msg){
+    const t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    show(t);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ hide(t); }, 3600);
+  }
+
+  /* ============================ Login ============================ */
+  function initLogin(){
+    $("loginForm").addEventListener("submit", async function(e){
+      e.preventDefault();
+      const u = $("loginUser").value.trim().toUpperCase();
+      const p = $("loginPass").value;
+      $("loginError").textContent = "";
+      const user = data.users[u];
+      if (!user || user.hash !== simpleHash(p)) {
+        $("loginError").textContent = "Usuário ou senha incorretos.";
+        return;
+      }
+      currentUser = u;
+      $("loginPass").value = "";
+      requestFullscreen();
+      await cloudLoadUser(u);
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
+      scheduleCloudSync();
+      enterApp();
+    });
+  }
+
+  /* ============================ Abas ============================ */
+  function switchPanel(name){
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.panel === name));
+    document.querySelectorAll("section[data-panel]").forEach(s => s.classList.toggle("active", s.dataset.panel === name));
+  }
+  function initTabs(){
+    document.querySelectorAll(".tab").forEach(t => {
+      t.addEventListener("click", () => { switchPanel(t.dataset.panel); render(); });
+    });
+    $("logoutBtn").addEventListener("click", logout);
+  }
+
+  function logout(){
+    exitFullscreen();
+    currentUser = null;
+    hide($("appScreen"));
+    show($("loginScreen"));
+    $("loginError").textContent = "";
+  }
+
+  /* ============================ Render principal ============================ */
+  function render(){
+    if (!currentUser) return;
+    const u = currentUser;
+    const txs = data.tx[u] || [];
+    const totalIn = txs.filter(t=>t.tipo==="in").reduce((s,t)=>s+t.valor,0);
+    const totalOut = txs.filter(t=>t.tipo==="out").reduce((s,t)=>s+t.valor,0);
+    const saldo = totalIn - totalOut;
+    const cofrinho = cofreTotals(u);
+
+    $("topUser").textContent = u;
+    $("topAvatar").textContent = u.charAt(0).toUpperCase();
+    $("topCdi").textContent = "CDI " + (data.cdiAnual||CDI_DEFAULT).toFixed(2).replace(".",",") + "% a.a.";
+
+    $("kpiSaldo").textContent = fmt(saldo);
+    $("kpiReceitas").textContent = fmt(totalIn);
+    $("kpiDespesas").textContent = fmt(totalOut);
+    $("kpiCofrinho").textContent = fmt(cofrinho.corrigido);
+
+    $("kpiSaldo").closest(".kpi").classList.toggle("negative", saldo < 0);
+    $("kpiSaldo").closest(".kpi").classList.toggle("positive", saldo >= 0);
+
+    $("overviewDate").textContent = new Date().toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" });
+
+    renderCategoryBars(u);
+    renderRecent(txs);
+    renderTransactions();
+    renderCofrinho();
+    renderContas();
+    renderHistorico();
+    renderUsuarios();
+    updateTabVisibility();
+  }
+
+  function renderCategoryBars(u){
+    const txs = data.tx[u] || [];
+    const out = txs.filter(t=>t.tipo==="out");
+    const tot = out.reduce((s,t)=>s+t.valor,0);
+    const byCat = {};
+    out.forEach(t => { byCat[t.categoria] = (byCat[t.categoria]||0) + t.valor; });
+    const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+    const box = $("categoryBars");
+    if (!entries.length){ box.innerHTML = '<p class="empty">Sem despesas ainda. Adicione suas despesas na aba Transações.</p>'; return; }
+    box.innerHTML = entries.map(([cat, v]) => {
+      const pct = tot ? (v/tot*100) : 0;
+      return '<div class="bar-row"><div class="bar-top"><span>'+esc(cat)+'</span><span>'+fmt(v)+' ('+pct.toFixed(1)+'%)</span></div><div class="bar-track"><div class="bar-fill" style="width:'+pct.toFixed(1)+'%"></div></div></div>';
+    }).join("");
+  }
+
+  function renderRecent(txs){
+    const box = $("recentList");
+    const recent = [...txs].sort((a,b)=> (b.criadoEm||0) - (a.criadoEm||0) || b.data.localeCompare(a.data)).slice(0,6);
+    if (!recent.length){ box.innerHTML = '<p class="empty">Nenhuma movimentação ainda.</p>'; return; }
+    box.innerHTML = '<div class="table-wrap"><table><tbody>' + recent.map(t => {
+      const cls = t.tipo==="in" ? "pos" : "neg";
+      const sig = t.tipo==="in" ? "+" : "−";
+      return '<tr><td>'+esc(t.descricao)+'</td><td style="color:var(--muted);font-size:12px;">'+esc(t.categoria)+'</td><td class="num '+cls+'">'+sig+' '+fmt(t.valor)+'</td></tr>';
+    }).join("") + '</tbody></table></div>';
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function tipoBadge(t){
+    if (t.tipo === "in") return '<span class="badge in">Receita</span>';
+    const ehInvest = t.categoria === "Investimentos" || /cofrinho/i.test(t.descricao || "");
+    return ehInvest ? '<span class="badge invest">Investimento</span>' : '<span class="badge out">Despesa</span>';
+  }
+  function buscaTextoTransacao(t, q){
+    const rotulo = t.tipo === "in" ? "receita" : (t.categoria === "Investimentos" || /cofrinho/i.test(t.descricao || "") ? "investimento" : "despesa");
+    const texto = (t.descricao + " " + t.categoria + " " + rotulo + " " + t.valor + " " + (t.data || "")).toLowerCase();
+    return texto.indexOf(q) !== -1;
+  }
+
+  /* ============================ Transações ============================ */
+  function populateCategorias(){
+    const tipo = $("txTipo").value;
+    const sel = $("txCategoria");
+    sel.innerHTML = CATEGORIAS[tipo].map(c => '<option value="'+c+'">'+c+'</option>').join("");
+  }
+  function initTransactions(){
+    $("txTipo").addEventListener("change", populateCategorias);
+    $("txDesc").addEventListener("input", function(){
+      const txt = this.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if (txt.indexOf("emprestimo") !== -1){
+        $("txCategoria").value = "Pai";
+      }
+    });
+    $("txForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const id = $("txId").value;
+      const desc = $("txDesc").value.trim();
+      const valor = parseMoney($("txValor").value);
+      let tipo = $("txTipo").value;
+      const categoria = $("txCategoria").value;
+      const dt = $("txData").value;
+      if (!desc || !(valor>0) || !dt) return;
+      const ehInvestimento = categoria === "Investimentos";
+      if (ehInvestimento) tipo = "out"; // investimento sempre conta como saída
+      if (id) {
+        const t = data.tx[currentUser].find(x=>x.id===id);
+        if (t){
+          // aportes do cofrinho vinculados a esta transação (antes da edição)
+          const vinculados = data.cofrinho[currentUser].filter(ap => mesmoVinculoTxCofre(t, ap));
+          Object.assign(t, { descricao:desc, valor, tipo, categoria, data:dt, atualizadoEm: Date.now() });
+          if (ehInvestimento){
+            if (!t.linkId) t.linkId = uid();
+            if (vinculados.length){
+              vinculados.forEach(ap => { ap.descricao = desc; ap.valor = valor; ap.data = dt; ap.linkId = t.linkId; ap.atualizadoEm = Date.now(); });
+            } else {
+              data.cofrinho[currentUser].push({ id:uid(), descricao: desc, valor, data:dt, linkId: t.linkId, criadoEm: Date.now() });
+            }
+            showToast("✏️ Investimento atualizado também no cofrinho!");
+          } else {
+            if (vinculados.length){
+              data.cofrinho[currentUser] = data.cofrinho[currentUser].filter(ap => !vinculados.includes(ap));
+            }
+            t.linkId = null;
+          }
+        }
+      } else {
+        const linkId = ehInvestimento ? uid() : null;
+        const criadoEm = Date.now();
+        data.tx[currentUser].push({ id:uid(), descricao:desc, valor, tipo, categoria, data:dt, linkId: linkId, criadoEm: criadoEm });
+        // investimento: também credita automaticamente no cofrinho
+        if (ehInvestimento) {
+          data.cofrinho[currentUser].push({ id:uid(), descricao: (desc || "Investimento"), valor, data:dt, linkId: linkId, criadoEm: criadoEm });
+          showToast("💹 Investimento lançado como saída e creditado no cofrinho!");
+        }
+      }
+      saveData();
+      resetTxForm();
+      render();
+    });
+    $("txCancel").addEventListener("click", resetTxForm);
+    $("txSearch").addEventListener("input", renderTransactions);
+    $("txFilter").addEventListener("change", renderTransactions);
+    $("txDataIni").addEventListener("change", renderTransactions);
+    $("txDataFim").addEventListener("change", renderTransactions);
+    $("gerarPdfBtn").addEventListener("click", gerarPdf);
+    $("txData").value = todayISO();
+    populateCategorias();
+  }
+  function resetTxForm(){
+    $("txId").value = "";
+    $("txDesc").value = "";
+    $("txValor").value = "";
+    $("txTipo").value = "in";
+    populateCategorias();
+    $("txData").value = todayISO();
+    $("txSubmit").textContent = "Adicionar";
+    $("txFormTitle").textContent = "➕ Nova transação";
+    hide($("txCancel"));
+  }
+  function renderTransactions(){
+    if (!currentUser) return;
+    const q = ($("txSearch").value || "").trim().toLowerCase();
+    const f = $("txFilter").value;
+    const ini = $("txDataIni").value;
+    const fim = $("txDataFim").value;
+    let txs = data.tx[currentUser] || [];
+    if (f) txs = txs.filter(t=>t.tipo===f);
+    if (ini) txs = txs.filter(t => (t.data||"") >= ini);
+    if (fim) txs = txs.filter(t => (t.data||"") <= fim);
+    if (q) txs = txs.filter(t => buscaTextoTransacao(t, q));
+    txs.sort((a,b)=> (b.criadoEm||0) - (a.criadoEm||0) || b.data.localeCompare(a.data));
+    const body = $("txBody");
+    if (!txs.length){ body.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma transação encontrada.</td></tr>'; return; }
+    body.innerHTML = txs.map(t => {
+      const cls = t.tipo==="in" ? "pos" : "neg";
+      const sig = t.tipo==="in" ? "+" : "−";
+      const badge = tipoBadge(t);
+      const dataFmt = t.data ? t.data.split("-").reverse().join("/") : "";
+      return '<tr>'+
+        '<td><strong>'+esc(t.descricao)+'</strong></td>'+
+        '<td>'+esc(t.categoria)+'</td>'+
+        '<td>'+dataFmt+'</td>'+
+        '<td>'+badge+'</td>'+
+        '<td class="num '+cls+'">'+sig+' '+fmt(t.valor)+'</td>'+
+        '<td style="text-align:right;white-space:nowrap;">'+
+          '<button class="icon-btn" data-edit="'+t.id+'" title="Editar">✏️</button> '+
+          '<button class="icon-btn" data-del="'+t.id+'" title="Excluir">🗑️</button>'+
+        '</td>'+
+      '</tr>';
+    }).join("");
+    body.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editTx(b.dataset.edit)));
+    body.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => delTx(b.dataset.del)));
+  }
+  function editTx(id){
+    const t = data.tx[currentUser].find(x=>x.id===id);
+    if (!t) return;
+    $("txId").value = t.id;
+    $("txDesc").value = t.descricao;
+    $("txValor").value = t.valor;
+    $("txTipo").value = t.tipo;
+    populateCategorias();
+    $("txCategoria").value = t.categoria;
+    $("txData").value = t.data;
+    $("txSubmit").textContent = "Salvar";
+    $("txFormTitle").textContent = "✏️ Editar transação";
+    show($("txCancel"));
+    $("txDesc").focus();
+  }
+  // verifica se uma transação e um aporte do cofrinho estão vinculados
+  function mesmoVinculoTxCofre(tx, ap){
+    if (tx.linkId && ap.linkId && tx.linkId === ap.linkId) return true;
+    // fallback para lançamentos antigos (sem linkId): mesma descrição, valor e data
+    return tx.categoria === "Investimentos" && tx.valor === ap.valor && tx.data === ap.data && tx.descricao === ap.descricao;
+  }
+  function delTx(id){
+    const t = data.tx[currentUser].find(x=>x.id===id);
+    if (!t) return;
+    const temCofre = data.cofrinho[currentUser].some(ap => mesmoVinculoTxCofre(t, ap));
+    const msg = temCofre ? "Excluir esta transação e o lançamento vinculado no cofrinho?" : "Excluir esta transação?";
+    if (!confirm(msg)) return;
+    data.tx[currentUser] = data.tx[currentUser].filter(x=>x.id!==id);
+    data.cofrinho[currentUser] = data.cofrinho[currentUser].filter(ap => !mesmoVinculoTxCofre(t, ap));
+    saveData();
+    render();
+  }
+
+  function parseMoney(v){
+    // aceita vírgula decimal (pt-BR) ou ponto
+    if (String(v).includes(",")) return parseFloat(String(v).replace(/\./g,"").replace(",",".")) || 0;
+    return parseFloat(String(v)) || 0;
+  }
+  function gerarPdf(){
+    if (!currentUser) return;
+    try {
+      if (!window.jspdf || !window.jspdf.jsPDF){ throw new Error("Biblioteca PDF não carregada"); }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // aplica os mesmos filtros exibidos na lista
+      const q = ($("txSearch").value || "").trim().toLowerCase();
+      const f = $("txFilter").value;
+      const ini = $("txDataIni").value;
+      const fim = $("txDataFim").value;
+      let txs = data.tx[currentUser] || [];
+      if (f) txs = txs.filter(t=>t.tipo===f);
+      if (ini) txs = txs.filter(t => (t.data||"") >= ini);
+      if (fim) txs = txs.filter(t => (t.data||"") <= fim);
+      if (q) txs = txs.filter(t => buscaTextoTransacao(t, q));
+      txs.sort((a,b)=> (b.criadoEm||0) - (a.criadoEm||0) || b.data.localeCompare(a.data));
+
+      doc.setFontSize(16);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Meu Dinheiro - Extrato de Transacoes", 14, 18);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text("Usuario: " + currentUser + "  |  Gerado em: " + todayISO().split("-").reverse().join("/"), 14, 26);
+
+      const linhas = txs.map(t => [
+        t.descricao,
+        t.categoria,
+        (t.data||"").split("-").reverse().join("/"),
+        t.tipo === "in" ? "Receita" : (t.categoria === "Investimentos" || /cofrinho/i.test(t.descricao||"") ? "Investimento" : "Despesa"),
+        (t.tipo === "in" ? "+ " : "- ") + fmtPdf(t.valor)
+      ]);
+
+      doc.autoTable({
+        startY: 32,
+        head: [["Descricao", "Categoria", "Data", "Tipo", "Valor"]],
+        body: linhas.length ? linhas : [["", "", "", "", "Nenhuma transacao encontrada"]],
+        styles: { fontSize: 9, cellPadding: 3 },
+        headStyles: { fillColor: [236, 72, 153], textColor: 255 }
+      });
+
+      const totalIn = txs.filter(t=>t.tipo==="in").reduce((s,t)=>s+t.valor,0);
+      const totalOut = txs.filter(t=>t.tipo==="out").reduce((s,t)=>s+t.valor,0);
+      const y = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 9 : 40;
+      doc.setTextColor(0);
+      doc.setFontSize(11);
+      doc.text("Receitas: " + fmtPdf(totalIn), 14, y);
+      doc.text("Despesas: " + fmtPdf(totalOut), 90, y);
+      doc.text("Saldo: " + fmtPdf(totalIn - totalOut), 150, y);
+
+      doc.save("extrato-transacoes-" + currentUser + ".pdf");
+      showToast("📄 PDF gerado com sucesso!");
+    } catch(err){
+      console.error(err);
+      showToast("Não foi possível gerar o PDF (verifique a internet).");
+    }
+  }
+
+  /* ============================ CDI / Cofrinho ============================ */
+  function cofreTotals(u){
+    const aportes = data.cofrinho[u] || [];
+    const cdi = data.cdiAnual || CDI_DEFAULT;
+    let investido = 0, corrigido = 0;
+    aportes.forEach(a => {
+      investido += a.valor;
+      corrigido += corrigir(a.valor, a.data, cdi);
+    });
+    return { investido, corrigido, rendimento: corrigido - investido };
+  }
+  function dailyFactor(cdi){ return Math.pow(1 + cdi/100, 1/DIAS_UTEIS_ANO); }
+  function corrigir(valor, dataDeposito, cdi){
+    const dias = businessDays(dataDeposito, todayISO());
+    return valor * Math.pow(dailyFactor(cdi), Math.max(0, dias));
+  }
+  function businessDays(fromISO, toISO){
+    const d1 = new Date(fromISO + "T00:00:00");
+    const d2 = new Date(toISO + "T00:00:00");
+    if (isNaN(d1) || isNaN(d2) || d1 >= d2) return 0;
+    let count = 0;
+    const cur = new Date(d1);
+    while (cur < d2){
+      const day = cur.getDay();
+      if (day !== 0 && day !== 6) count++; // seg a sex (desconsidera feriados)
+      cur.setDate(cur.getDate() + 1);
+    }
+    return count;
+  }
+  function initCofrinho(){
+    $("cdiRate").addEventListener("change", function(){
+      const v = parseFloat(this.value);
+      if (v > 0){ data.cdiAnual = v; saveData(); render(); }
+    });
+    $("cofreForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const desc = $("cofreDesc").value.trim() || "Aporte";
+      const valor = parseMoney($("cofreValor").value);
+      const dt = $("cofreData").value;
+      if (!(valor>0) || !dt) return;
+      const linkId = uid();
+      const criadoEm = Date.now();
+      data.cofrinho[currentUser].push({ id:uid(), descricao:desc, valor, data:dt, linkId: linkId, criadoEm: criadoEm });
+      // também lança automaticamente uma saída na aba Transações
+      data.tx[currentUser].push({
+        id: uid(),
+        descricao: desc,
+        valor: valor,
+        tipo: "out",
+        categoria: "Investimentos",
+        data: dt,
+        linkId: linkId,
+        criadoEm: criadoEm
+      });
+      saveData();
+      $("cofreDesc").value = "";
+      $("cofreValor").value = "";
+      showToast("🐷 Valor guardado no cofrinho e lançado como saída em Transações!");
+      render();
+    });
+    $("cofreData").value = todayISO();
+  }
+  function renderCofrinho(){
+    if (!currentUser) return;
+    $("cdiRate").value = (data.cdiAnual || CDI_DEFAULT);
+    const tot = cofreTotals(currentUser);
+    $("cofreInvestido").textContent = fmt(tot.investido);
+    $("cofreCorrigido").textContent = fmt(tot.corrigido);
+    $("cofreRendimento").textContent = fmt(tot.rendimento);
+    const pct = tot.investido ? (tot.rendimento/tot.investido*100) : 0;
+    $("cofreRendPct").textContent = pct ? ("+" + pct.toFixed(2) + "% sobre o investido") : "Nenhum rendimento ainda";
+
+    const aportes = [...(data.cofrinho[currentUser]||[])].sort((a,b)=> (b.criadoEm||0) - (a.criadoEm||0) || b.data.localeCompare(a.data));
+    const body = $("cofreBody");
+    if (!aportes.length){ body.innerHTML = '<tr><td colspan="6" class="empty">Nenhum aporte no cofrinho ainda. Comece a guardar! 🐷</td></tr>'; return; }
+    body.innerHTML = aportes.map(a => {
+      const dias = businessDays(a.data, todayISO());
+      const corr = corrigir(a.valor, a.data, data.cdiAnual||CDI_DEFAULT);
+      return '<tr>'+
+        '<td><strong>'+esc(a.descricao)+'</strong></td>'+
+        '<td>'+a.data.split("-").reverse().join("/")+'</td>'+
+        '<td class="num">'+fmt(a.valor)+'</td>'+
+        '<td class="num">'+dias+'</td>'+
+        '<td class="num pos">'+fmt(corr)+'</td>'+
+        '<td style="text-align:right;"><button class="icon-btn" data-cdel="'+a.id+'" title="Remover">🗑️</button></td>'+
+      '</tr>';
+    }).join("");
+    body.querySelectorAll("[data-cdel]").forEach(b => b.addEventListener("click", () => {
+      const a = data.cofrinho[currentUser].find(x=>x.id===b.dataset.cdel);
+      if (!a) return;
+      const temTx = data.tx[currentUser].some(t => mesmoVinculoTxCofre(t, a));
+      const msg = temTx ? "Remover este aporte e a saída vinculada em Transações?" : "Remover este aporte?";
+      if (!confirm(msg)) return;
+      data.cofrinho[currentUser] = data.cofrinho[currentUser].filter(x=>x.id!==b.dataset.cdel);
+      data.tx[currentUser] = data.tx[currentUser].filter(t => !mesmoVinculoTxCofre(t, a));
+      saveData();
+      render();
+    }));
+  }
+
+  /* ============================ Contas Fixas ============================ */
+  function initContas(){
+    const sel = $("contaTipo");
+    sel.innerHTML = TIPOS_CONTA.map(t => '<option value="'+t+'">'+t+'</option>').join("");
+    $("contaData").value = todayISO();
+    $("contaVencimento").value = todayISO();
+    $("contaForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const id = $("contaId").value;
+      const dt = $("contaData").value;
+      const desc = $("contaDesc").value.trim();
+      const valor = parseMoney($("contaValor").value);
+      const tipo = $("contaTipo").value;
+      const venc = $("contaVencimento").value;
+      if (!desc || !(valor>0) || !dt || !venc) return;
+      data.contasFixas[currentUser] = data.contasFixas[currentUser] || [];
+      if (id) {
+        const c = data.contasFixas[currentUser].find(x=>x.id===id);
+        if (c){ Object.assign(c, { data:dt, descricao:desc, valor, tipo, vencimento:venc, atualizadoEm: Date.now() }); }
+      } else {
+        data.contasFixas[currentUser].push({ id:uid(), data:dt, descricao:desc, valor, tipo, vencimento:venc, criadoEm: Date.now() });
+      }
+      saveData();
+      resetContaForm();
+      render();
+    });
+    $("contaCancel").addEventListener("click", resetContaForm);
+  }
+  function resetContaForm(){
+    $("contaId").value = "";
+    $("contaDesc").value = "";
+    $("contaValor").value = "";
+    $("contaTipo").selectedIndex = 0;
+    $("contaData").value = todayISO();
+    $("contaVencimento").value = todayISO();
+    $("contaSubmit").textContent = "Adicionar";
+    $("contaFormTitle").textContent = "➕ Nova conta fixa";
+    hide($("contaCancel"));
+  }
+  function renderContas(){
+    if (!currentUser) return;
+    const contas = [...(data.contasFixas[currentUser]||[])].sort((a,b)=> (b.criadoEm||0)-(a.criadoEm||0) || b.data.localeCompare(a.data));
+    const body = $("contaBody");
+    if (!contas.length){ body.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma conta fixa cadastrada.</td></tr>'; return; }
+    body.innerHTML = contas.map(c => {
+      const dt = c.data ? c.data.split("-").reverse().join("/") : "";
+      const venc = c.vencimento ? c.vencimento.split("-").reverse().join("/") : "";
+      return '<tr>'+
+        '<td><strong>'+esc(c.descricao)+'</strong></td>'+
+        '<td>'+esc(c.tipo)+'</td>'+
+        '<td class="num">'+fmt(c.valor)+'</td>'+
+        '<td>'+dt+'</td>'+
+        '<td>'+venc+'</td>'+
+        '<td style="text-align:right;white-space:nowrap;">'+
+          '<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px;" data-cedit="'+c.id+'">Editar</button> '+
+          '<button class="btn btn-danger" style="padding:6px 10px;font-size:12px;" data-cexcl="'+c.id+'">Excluir</button> '+
+          '<button class="btn btn-primary" style="padding:6px 10px;font-size:12px;" data-cpago="'+c.id+'">Pago</button>'+
+        '</td>'+
+      '</tr>';
+    }).join("");
+    body.querySelectorAll("[data-cedit]").forEach(b => b.addEventListener("click", () => editConta(b.dataset.cedit)));
+    body.querySelectorAll("[data-cexcl]").forEach(b => b.addEventListener("click", () => delConta(b.dataset.cexcl)));
+    body.querySelectorAll("[data-cpago]").forEach(b => b.addEventListener("click", () => pagarConta(b.dataset.cpago)));
+  }
+  function editConta(id){
+    const c = data.contasFixas[currentUser].find(x=>x.id===id);
+    if (!c) return;
+    $("contaId").value = c.id;
+    $("contaData").value = c.data;
+    $("contaDesc").value = c.descricao;
+    $("contaValor").value = c.valor;
+    $("contaTipo").value = c.tipo;
+    $("contaVencimento").value = c.vencimento;
+    $("contaSubmit").textContent = "Salvar";
+    $("contaFormTitle").textContent = "✏️ Editar conta fixa";
+    show($("contaCancel"));
+    $("contaDesc").focus();
+  }
+  function delConta(id){
+    if (!confirm("Excluir esta conta fixa?")) return;
+    data.contasFixas[currentUser] = data.contasFixas[currentUser].filter(x=>x.id!==id);
+    saveData();
+    render();
+  }
+  function pagarConta(id){
+    const list = data.contasFixas[currentUser] || [];
+    const idx = list.findIndex(x=>x.id===id);
+    if (idx === -1) return;
+    const conta = list[idx];
+    if (!confirm("Marcar esta conta como paga e lançar como saída em Transações?")) return;
+    // remove das contas fixas
+    data.contasFixas[currentUser] = list.filter(x=>x.id!==id);
+    // cria automaticamente a próxima ocorrência (recorrência mensal)
+    data.contasFixas[currentUser].push({
+      id: uid(),
+      data: addMonthsISO(conta.data, 1),
+      descricao: conta.descricao,
+      valor: conta.valor,
+      tipo: conta.tipo,
+      vencimento: addMonthsISO(conta.vencimento, 1),
+      criadoEm: Date.now()
+    });
+    // adiciona ao histórico
+    data.historicoContas[currentUser] = data.historicoContas[currentUser] || [];
+    data.historicoContas[currentUser].push({ ...conta, pagoEm: todayISO(), pagoEmTs: Date.now() });
+    // lança como saída na aba Transações
+    data.tx[currentUser] = data.tx[currentUser] || [];
+    data.tx[currentUser].push({ id:uid(), descricao: conta.descricao, valor: conta.valor, tipo: "out", categoria: "Contas", data: todayISO(), linkId: null, criadoEm: Date.now() });
+    saveData();
+    showToast("✅ Conta paga! Saída lançada, movida para o histórico e próxima conta criada.");
+    render();
+  }
+  function renderHistorico(){
+    if (!currentUser) return;
+    const hist = [...(data.historicoContas[currentUser]||[])].sort((a,b)=> (b.pagoEmTs||0)-(a.pagoEmTs||0));
+    const body = $("historicoBody");
+    if (!hist.length){ body.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma conta paga ainda.</td></tr>'; return; }
+    body.innerHTML = hist.map(c => {
+      const venc = c.vencimento ? c.vencimento.split("-").reverse().join("/") : "";
+      const pago = c.pagoEm ? c.pagoEm.split("-").reverse().join("/") : "";
+      return '<tr>'+
+        '<td><strong>'+esc(c.descricao)+'</strong></td>'+
+        '<td>'+esc(c.tipo)+'</td>'+
+        '<td class="num">'+fmt(c.valor)+'</td>'+
+        '<td>'+venc+'</td>'+
+        '<td>'+pago+'</td>'+
+        '<td style="text-align:right;"><button class="btn btn-danger" style="padding:6px 10px;font-size:12px;" data-hexcl="'+c.id+'">Excluir</button></td>'+
+      '</tr>';
+    }).join("");
+    body.querySelectorAll("[data-hexcl]").forEach(b => b.addEventListener("click", () => {
+      if (!confirm("Excluir este registro do histórico?")) return;
+      data.historicoContas[currentUser] = data.historicoContas[currentUser].filter(x=>x.id!==b.dataset.hexcl);
+      saveData();
+      render();
+    }));
+  }
+
+  /* ============================ Usuários (admin) ============================ */
+  function initUsuarios(){
+    $("userForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const username = $("newUserName").value.trim().toUpperCase();
+      const nome = $("newUserNome").value.trim();
+      const senha = $("newUserSenha").value;
+      const msg = $("userFormMsg");
+      msg.textContent = "";
+      if (!username){ msg.textContent = "Informe o usuário."; return; }
+      if (!/^[A-Z0-9._-]+$/.test(username)){ msg.textContent = "Use somente letras (A-Z), números, ponto, traço ou sublinhado."; return; }
+      if (data.users[username]){ msg.textContent = "Este usuário já existe."; return; }
+      if (!senha || senha.length < 4){ msg.textContent = "A senha deve ter no mínimo 4 caracteres."; return; }
+      data.users[username] = { nome: nome || username, hash: simpleHash(senha), face: null, foto: null };
+      data.tx[username] = data.tx[username] || [];
+      data.cofrinho[username] = data.cofrinho[username] || [];
+      saveData();
+      $("newUserName").value = "";
+      $("newUserNome").value = "";
+      $("newUserSenha").value = "";
+      render();
+    });
+  }
+  function renderUsuarios(){
+    const body = $("userBody");
+    if (!body) return;
+    const users = Object.keys(data.users);
+    if (!users.length){ body.innerHTML = '<tr><td colspan="3" class="empty">Nenhum usuário cadastrado.</td></tr>'; return; }
+    body.innerHTML = users.map(u => {
+      const usr = data.users[u];
+      const adm = (u === "ADM") ? ' <span class="badge in">ADM</span>' : '';
+      return '<tr>'+
+        '<td><strong>'+esc(u)+'</strong>'+adm+'</td>'+
+        '<td>'+esc(usr.nome||'—')+'</td>'+
+        '<td style="text-align:right;">'+(currentUser==="ADM" && u!=="ADM" ? '<button class="icon-btn" data-udel="'+esc(u)+'" title="Excluir usuário">🗑️</button>' : '')+'</td>'+
+      '</tr>';
+    }).join("");
+    body.querySelectorAll("[data-udel]").forEach(b => b.addEventListener("click", () => {
+      const u = b.dataset.udel;
+      if (currentUser !== "ADM") return;
+      if (u === "ADM") return;
+      if (!confirm("Excluir o usuário " + u + "?")) return;
+      delete data.users[u];
+      delete data.tx[u];
+      delete data.cofrinho[u];
+      delete data.contasFixas[u];
+      delete data.historicoContas[u];
+      saveData();
+      render();
+    }));
+  }
+  function updateTabVisibility(){
+    // a aba Usuários fica disponível para todos os usuários logados
+    const tab = document.querySelector('.tab[data-panel="usuarios"]');
+    if (tab) tab.classList.remove("hidden");
+  }
+
+  function enterApp(){
+    setTimeout(() => {
+      show($("appScreen"));
+      hide($("loginScreen"));
+      render();
+    }, 600);
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ============================ Firebase (nuvem) ============================ */
+  async function initFirebase(){
+    try {
+      const appMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+      const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      DB = fsMod.getFirestore(app);
+      fbApi = {
+        doc: fsMod.doc,
+        setDoc: fsMod.setDoc,
+        getDoc: fsMod.getDoc,
+        collection: fsMod.collection,
+        getDocs: fsMod.getDocs,
+        serverTimestamp: fsMod.serverTimestamp
+      };
+      FB_READY = true;
+    } catch(e){
+      console.warn("Firebase indisponível. Usando modo local.", e);
+      FB_READY = false;
+    }
+  }
+
+  function mergeById(cloudArr, localArr){
+    const ts = x => (x && (x.atualizadoEm || x.criadoEm || 0)) || 0;
+    const map = {};
+    (cloudArr || []).forEach(it => { if (it && it.id) map[it.id] = it; });
+    (localArr || []).forEach(it => {
+      if (it && it.id){
+        const ex = map[it.id];
+        if (!ex || ts(it) >= ts(ex)) map[it.id] = it;
+      }
+    });
+    const arr = Object.keys(map).map(k => map[k]);
+    (cloudArr || []).concat(localArr || []).forEach(it => { if (it && !it.id) arr.push(it); });
+    return arr;
+  }
+
+  async function cloudSaveUser(u){
+    if (!FB_READY || !DB || !u) return;
+    try {
+      await fbApi.setDoc(fbApi.doc(DB, "dados", u), {
+        tx: data.tx[u] || [],
+        cofrinho: data.cofrinho[u] || [],
+        contasFixas: data.contasFixas[u] || [],
+        historicoContas: data.historicoContas[u] || [],
+        atualizadoEm: fbApi.serverTimestamp()
+      }, { merge: true });
+    } catch(e){ console.warn("cloudSaveUser", e); }
+  }
+  async function cloudSaveConfig(){
+    if (!FB_READY || !DB) return;
+    try {
+      await fbApi.setDoc(fbApi.doc(DB, "config", "principal"), {
+        cdiAnual: data.cdiAnual || CDI_DEFAULT,
+        atualizadoEm: fbApi.serverTimestamp()
+      }, { merge: true });
+    } catch(e){ console.warn("cloudSaveConfig", e); }
+  }
+  async function cloudSaveUsers(){
+    if (!FB_READY || !DB) return;
+    try {
+      const us = data.users || {};
+      for (const u in us){
+        const usr = us[u];
+        await fbApi.setDoc(fbApi.doc(DB, "usuarios", u), {
+          nome: usr.nome || "",
+          hash: usr.hash || "",
+          foto: usr.foto || null
+        }, { merge: true });
+      }
+    } catch(e){ console.warn("cloudSaveUsers", e); }
+  }
+  async function cloudLoadSetup(){
+    if (!FB_READY || !DB) return;
+    try {
+      const cfg = await fbApi.getDoc(fbApi.doc(DB, "config", "principal"));
+      if (cfg.exists() && typeof cfg.data().cdiAnual === "number") data.cdiAnual = cfg.data().cdiAnual;
+      const us = await fbApi.getDocs(fbApi.collection(DB, "usuarios"));
+      us.forEach(d => {
+        const v = d.data();
+        data.users[d.id] = { nome: v.nome || "", hash: v.hash || "", foto: v.foto || null };
+      });
+    } catch(e){ console.warn("cloudLoadSetup", e); }
+  }
+  async function cloudLoadUser(u){
+    if (!FB_READY || !DB || !u) return false;
+    try {
+      const snap = await fbApi.getDoc(fbApi.doc(DB, "dados", u));
+      if (snap.exists()){
+        const v = snap.data();
+        data.tx[u] = mergeById(data.tx[u], v.tx);
+        data.cofrinho[u] = mergeById(data.cofrinho[u], v.cofrinho);
+        data.contasFixas[u] = mergeById(data.contasFixas[u], v.contasFixas);
+        data.historicoContas[u] = mergeById(data.historicoContas[u], v.historicoContas);
+        return true;
+      }
+      return false;
+    } catch(e){ console.warn("cloudLoadUser", e); return false; }
+  }
+  let syncing = false, syncQueued = false;
+  async function cloudSync(){
+    if (!FB_READY || !DB) return;
+    if (syncing){ syncQueued = true; return; }
+    syncing = true;
+    try {
+      await cloudSaveConfig();
+      await cloudSaveUsers();
+      if (currentUser) await cloudSaveUser(currentUser);
+    } finally {
+      syncing = false;
+      if (syncQueued){ syncQueued = false; cloudSync(); }
+    }
+  }
+  let syncTimer = null;
+  function scheduleCloudSync(){
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ cloudSync(); }, 400);
+  }
+
+  /* ============================ PWA / Instalar ============================ */
+  let deferredPrompt = null;
+  function isIOS(){
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function showInstallHelp(){
+    const el = $("installHelp");
+    if (isIOS()){
+      el.innerHTML = "No <strong>iPhone/iPad</strong> você cria o atalho assim:<br><br>" +
+        "1. Toque no botão <strong>Compartilhar</strong> (quadrado com seta pra cima) no Safari.<br>" +
+        "2. Role e toque em <strong>Adicionar à Tela de Início</strong>.<br>" +
+        "3. Toque em <strong>Adicionar</strong>. Pronto, o ícone do app aparece na sua tela inicial.";
+    } else if (deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
+      return;
+    } else {
+      el.innerHTML = "No <strong>Android (Chrome)</strong>: toque no menu <strong>⋮</strong> e em <strong>Instalar aplicativo</strong> (ou <strong>Adicionar à tela inicial</strong>).<br><br>" +
+        "No <strong>computador (Chrome/Edge)</strong>: toque no ícone <strong>⊕</strong> na barra de endereço para instalar.";
+    }
+    $("installModal").classList.remove("hidden");
+  }
+  function initPwa(){
+    if ("serviceWorker" in navigator){
+      window.addEventListener("load", function(){
+        navigator.serviceWorker.register("sw.js").catch(function(){});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", function(e){
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    const btn = $("installBtn");
+    if (btn){
+      btn.addEventListener("click", function(){
+        if (deferredPrompt){
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
+        } else {
+          showInstallHelp();
+        }
+      });
+    }
+    const close = $("installClose");
+    if (close){
+      close.addEventListener("click", function(){ $("installModal").classList.add("hidden"); });
+      $("installModal").addEventListener("click", function(e){ if (e.target === $("installModal")) $("installModal").classList.add("hidden"); });
+    }
+  }
+
+  /* ============================ Init ============================ */
+  async function init(){
+    loadData();
+    forceUppercaseAll();
+    initLogin();
+    initTabs();
+    initTransactions();
+    initCofrinho();
+    initUsuarios();
+    initContas();
+    initPwa();
+    enableEnterNav($("loginForm"));
+    enableEnterNav($("txForm"));
+    enableEnterNav($("cofreForm"));
+    enableEnterNav($("userForm"));
+    enableEnterNav($("contaForm"));
+    // começa no login
+    show($("loginScreen"));
+    hide($("appScreen"));
+
+    await initFirebase();
+    if (FB_READY){
+      await cloudLoadSetup();
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
+      await cloudSync();
+    }
+  }
+  init();
+})();
+</script>
+<div id="toast" class="hidden"></div>
+<div id="installModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;">
+  <div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);">
+    <div style="font-size:40px;">📲</div>
+    <h3 style="margin:8px 0 8px;">Instalar o Meu Dinheiro</h3>
+    <p id="installHelp" style="color:#64748b;font-size:14px;margin:0 0 18px;line-height:1.6;"></p>
+    <button type="button" id="installClose" class="btn btn-primary btn-block">Entendi</button>
+  </div>
+</div>
+</body>
+</html>
