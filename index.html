@@ -875,6 +875,7 @@
       saveData();
       resetTxForm();
       render();
+      if (tipo === "in") sfxMoneyIn(); else sfxMoneyOut();
     });
     $("txCancel").addEventListener("click", resetTxForm);
     $("txSearch").addEventListener("input", renderTransactions);
@@ -1084,6 +1085,7 @@
       saveData();
       $("cofreDesc").value = "";
       $("cofreValor").value = "";
+      sfxMoneyIn();
       showToast("🐷 Valor guardado no cofrinho e lançado como saída em Transações!");
       render();
     });
@@ -1236,6 +1238,7 @@
     data.tx[currentUser] = data.tx[currentUser] || [];
     data.tx[currentUser].push({ id:uid(), descricao: conta.descricao, valor: conta.valor, tipo: "out", categoria: "Contas", data: todayISO(), linkId: null, criadoEm: Date.now() });
     saveData();
+    sfxMoneyOut();
     showToast("✅ Conta paga! Saída lançada, movida para o histórico e próxima conta criada.");
     render();
   }
@@ -1499,6 +1502,59 @@
       close.addEventListener("click", function(){ $("installModal").classList.add("hidden"); });
       $("installModal").addEventListener("click", function(e){ if (e.target === $("installModal")) $("installModal").classList.add("hidden"); });
     }
+  }
+
+  /* ============================ Sons (efeitos) ============================ */
+  let audioCtx = null;
+  function ensureAudio(){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, start, dur, type, vol, glideTo){
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime + start;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1, glideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(start, dur, vol, freq){
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime + start;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 0.9;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+    src.start(t);
+  }
+  function sfxMoneyIn(){
+    // "cha-ching" de dinheiro entrando (moedas + campainha)
+    noise(0, 0.1, 0.5, 6000);
+    noise(0.03, 0.1, 0.45, 4200);
+    tone(1568, 0.0, 0.20, "sine", 0.42);
+    tone(2093, 0.07, 0.24, "sine", 0.42);
+    tone(2637, 0.14, 0.28, "triangle", 0.36);
+    tone(3136, 0.19, 0.24, "triangle", 0.3);
+  }
+  function sfxMoneyOut(){
+    // som de perda (descendo, triste)
+    tone(520, 0.0, 0.16, "sawtooth", 0.26);
+    tone(392, 0.13, 0.16, "sawtooth", 0.26);
+    tone(311, 0.26, 0.16, "sawtooth", 0.26);
+    tone(233, 0.39, 0.34, "sawtooth", 0.3);
   }
 
   /* ============================ Init ============================ */
